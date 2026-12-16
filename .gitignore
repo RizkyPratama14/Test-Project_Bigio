@@ -1,0 +1,6 @@
+node_modules/
+service/data/db.json
+frontend/build/
+frontend/.react-router/
+.env
+.DS_Store

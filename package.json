@@ -1,0 +1,16 @@
+{
+  "name": "ticket-board",
+  "private": true,
+  "type": "module",
+  "workspaces": ["service", "frontend"],
+  "engines": { "node": ">=22.22.0" },
+  "scripts": {
+    "dev": "concurrently -k -n service,frontend -c blue,green \"npm run dev -w service\" \"npm run dev -w frontend\"",
+    "seed": "npm run seed -w service",
+    "test": "npm test -w service",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

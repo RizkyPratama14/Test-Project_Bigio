@@ -1,0 +1,4 @@
+*.css
+*.md
+package.json
+package-lock.json
