@@ -9,12 +9,20 @@ export function EditTicketForm({ initialTicket, users }: { initialTicket: Ticket
   const [ticket, setTicket] = useState(initialTicket)
 
   useEffect(() => {
+    setTicket(initialTicket)
+  }, [initialTicket])
+
+  useEffect(() => {
     if (fetcher.data?.ticket) setTicket(fetcher.data.ticket)
   }, [fetcher.data])
 
   function save(event: FormEvent) {
     event.preventDefault()
-    fetcher.submit({ intent: 'update', ticket }, { method: 'post', encType: 'application/json' })
+    const { title, description, priority, assigneeId } = ticket
+    fetcher.submit(
+      { intent: 'update', ticket: { title, description, priority, assigneeId } },
+      { method: 'post', encType: 'application/json' }
+    )
   }
 
   return (

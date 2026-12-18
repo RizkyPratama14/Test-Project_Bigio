@@ -37,7 +37,7 @@ export function replaceTicket(req: Request<Params>, res: Response) {
   const { title, description, status, priority, assigneeId } = req.body ?? {}
   if (!isText(title)) return badRequest(res, 'Judul wajib diisi')
   if (typeof description !== 'string') return badRequest(res, 'Deskripsi tidak valid')
-  if (!isStatus(status)) return badRequest(res, 'Status tidak valid')
+  if (status !== undefined && !isStatus(status)) return badRequest(res, 'Status tidak valid')
   if (!isPriority(priority)) return badRequest(res, 'Priority tidak valid')
 
   const parsedAssigneeId =
@@ -52,7 +52,7 @@ export function replaceTicket(req: Request<Params>, res: Response) {
   const ticket = updateTicket(Number(req.params.id), {
     title,
     description,
-    status,
+    ...(status !== undefined ? { status } : {}),
     priority,
     assigneeId: parsedAssigneeId,
   })
