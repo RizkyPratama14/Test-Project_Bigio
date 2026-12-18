@@ -44,3 +44,27 @@ test('POST /tickets/:id/comments menolak komentar kosong', async () => {
   const res = await post('/tickets/1/comments', { authorId: 1, body: '   ' })
   assert.equal(res.status, 400)
 })
+
+test('PUT /tickets/:id tanpa status tidak menimpa status tiket yang sudah berubah', async () => {
+  const moveRes = await fetch(`${baseUrl}/tickets/1/status`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'Done' }),
+  })
+  assert.equal(moveRes.status, 200)
+
+  const putRes = await fetch(`${baseUrl}/tickets/1`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      title: 'Printer lantai 2 diperbarui',
+      description: 'Sudah dicek teknisi.',
+      priority: 'High',
+      assigneeId: 1,
+    }),
+  })
+  assert.equal(putRes.status, 200)
+  const updated = (await putRes.json()) as { status: string; title: string }
+  assert.equal(updated.status, 'Done')
+  assert.equal(updated.title, 'Printer lantai 2 diperbarui')
+})
