@@ -9,6 +9,12 @@ const PRIORITY_STYLES = {
   High: 'bg-red-100 text-red-800'
 }
 
+function formatDateWib(isoDate: string): string {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return isoDate
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(date)
+}
+
 export function TicketCard({ ticket, users }: { ticket: Ticket; users: User[] }) {
   const fetcher = useFetcher<typeof clientAction>()
   const assignee = users.find((u) => u.id === ticket.assigneeId)
@@ -29,7 +35,7 @@ export function TicketCard({ ticket, users }: { ticket: Ticket; users: User[] })
         <span className={`mr-1.5 inline-block rounded px-1.5 ${PRIORITY_STYLES[ticket.priority]}`}>{ticket.priority}</span>
         {assignee?.name ?? 'Belum ada assignee'}
       </p>
-      <p className='meta'>Dibuat {ticket.createdAt.slice(0, 10)}</p>
+      <p className='meta'>Dibuat {formatDateWib(ticket.createdAt)}</p>
       <div className='flex justify-between gap-2'>
         <select aria-label={`Status ${ticket.title}`} value={ticket.status} onChange={(e) => changeStatus(e.target.value)}>
           {STATUSES.map((status) => (
