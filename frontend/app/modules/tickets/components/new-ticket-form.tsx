@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { User } from '../../users/types'
 import type { clientAction } from '../pages/board'
@@ -9,9 +9,18 @@ export function NewTicketForm({ users }: { users: User[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
+  const [showError, setShowError] = useState(false)
+
   // Tutup popup setelah tiket berhasil dibuat. Form dikosongkan saat popup ditutup.
   useEffect(() => {
-    if (fetcher.state === 'idle' && fetcher.data && !fetcher.data.error) dialogRef.current?.close()
+    if (fetcher.state === 'idle' && fetcher.data) {
+      if (!fetcher.data.error) {
+        setShowError(false)
+        dialogRef.current?.close()
+      } else {
+        setShowError(true)
+      }
+    }
   }, [fetcher.state, fetcher.data])
 
   return (
@@ -23,7 +32,10 @@ export function NewTicketForm({ users }: { users: User[] }) {
         className='m-auto w-[min(480px,calc(100%-32px))] rounded-lg border border-gray-200 p-4 text-inherit backdrop:bg-black/40'
         ref={dialogRef}
         aria-labelledby='new-ticket-title'
-        onClose={() => formRef.current?.reset()}
+        onClose={() => {
+          formRef.current?.reset()
+          setShowError(false)
+        }}
       >
         <fetcher.Form method='post' ref={formRef} className='grid gap-3'>
           <h2 id='new-ticket-title'>Buat tiket baru</h2>
@@ -61,7 +73,7 @@ export function NewTicketForm({ users }: { users: User[] }) {
             </button>
             <button disabled={fetcher.state !== 'idle'}>Buat tiket</button>
           </div>
-          {fetcher.data?.error && <p role='alert'>{fetcher.data.error}</p>}
+          {showError && fetcher.data?.error && <p role='alert'>{fetcher.data.error}</p>}
         </fetcher.Form>
       </dialog>
     </>
