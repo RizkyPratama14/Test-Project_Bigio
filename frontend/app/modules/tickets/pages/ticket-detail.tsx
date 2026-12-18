@@ -27,6 +27,12 @@ export async function clientAction({ request, params }: Route.ClientActionArgs) 
   }
 }
 
+function formatDateWib(isoDate: string): string {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return isoDate
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(date)
+}
+
 export default function TicketDetail({ loaderData }: Route.ComponentProps) {
   const { ticket, comments, users } = loaderData
 
@@ -34,7 +40,7 @@ export default function TicketDetail({ loaderData }: Route.ComponentProps) {
     <div className='mx-auto max-w-2xl'>
       <Link to='/'>← Kembali ke papan</Link>
       <p className='meta'>
-        Tiket #{ticket.id} · Dibuat {ticket.createdAt.slice(0, 10)} · Diperbarui {ticket.updatedAt.slice(0, 10)}
+         Tiket #{ticket.id} · Dibuat {formatDateWib(ticket.createdAt)} · Diperbarui {formatDateWib(ticket.updatedAt)}
       </p>
 
       <EditTicketForm key={ticket.id} initialTicket={ticket} users={users} />
