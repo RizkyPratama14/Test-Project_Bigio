@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Form, useNavigate } from 'react-router'
 import { api } from '../../../shared/api'
 import type { User } from '../../users/types'
 import { NewTicketForm } from '../components/new-ticket-form'
@@ -19,6 +19,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     if (intent === 'create') await api('/tickets', 'POST', { ...data, assigneeId: data.assigneeId ? Number(data.assigneeId) : null })
     if (intent === 'status') await api(`/tickets/${id}/status`, 'PATCH', data)
     if (intent === 'delete') await api(`/tickets/${id}`, 'DELETE')
+    if (intent === 'balance') await api('/tickets/balance', 'POST')
     return { error: null }
   } catch (error) {
     return { error: (error as Error).message }
@@ -48,6 +49,23 @@ export default function Board({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <NewTicketForm users={users} />
+
+      <div className='mb-4 flex flex-wrap items-center gap-2'>
+        {users.map((user) => {
+          const activeCount = tickets.filter((t) => t.status !== 'Done' && t.assigneeId === user.id).length
+          return (
+            <span key={user.id} className='rounded bg-gray-100 px-2.5 py-1 text-sm'>
+              {user.name}: <strong>{activeCount}</strong> aktif
+            </span>
+          )
+        })}
+        <Form method='post'>
+          <input type='hidden' name='intent' value='balance' />
+          <button type='submit' className='btn-secondary'>
+            Seimbangkan beban
+          </button>
+        </Form>
+      </div>
 
       <div className='mb-4 flex flex-wrap gap-4'>
         <label className='max-w-60'>

@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { createTicket, deleteTicket, findAllTickets, findTicket, updateTicket } from '../models/ticket.model.ts'
+import { createTicket, deleteTicket, findAllTickets, findLeastLoadedUserId, findTicket, rebalanceTickets, updateTicket } from '../models/ticket.model.ts'
 import { isPriority, isStatus, isText } from '../validation.ts'
 import { badRequest, created, noContent, notFound, ok } from '../views/response.ts'
 
@@ -41,7 +41,8 @@ export function storeTicket(req: Request, res: Response) {
     return badRequest(res, 'Assignee tidak valid')
   }
 
-  created(res, createTicket({ title, description, priority, assigneeId: parsedAssigneeId }))
+  const finalAssigneeId = parsedAssigneeId ?? findLeastLoadedUserId()
+  created(res, createTicket({ title: title.trim(), description, priority, assigneeId: finalAssigneeId }))
 }
 
 export function replaceTicket(req: Request<Params>, res: Response) {
@@ -83,4 +84,8 @@ export function moveTicket(req: Request<Params>, res: Response) {
 export function destroyTicket(req: Request<Params>, res: Response) {
   if (!deleteTicket(Number(req.params.id))) return notFound(res)
   noContent(res)
+}
+
+export function balanceTickets(_req: Request, res: Response) {
+  ok(res, rebalanceTickets())
 }
