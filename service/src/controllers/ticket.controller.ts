@@ -5,8 +5,19 @@ import { badRequest, created, noContent, notFound, ok } from '../views/response.
 
 type Params = { id: string }
 
-export function listTickets(_req: Request, res: Response) {
-  ok(res, findAllTickets())
+export function listTickets(req: Request, res: Response) {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : ''
+  const tickets = findAllTickets()
+  if (!q) return ok(res, tickets)
+
+  const cleanId = q.startsWith('#') ? q.slice(1) : q
+  const filtered = tickets.filter(
+    (t) =>
+      String(t.id) === cleanId ||
+      t.title.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q)
+  )
+  ok(res, filtered)
 }
 
 export function showTicket(req: Request<Params>, res: Response) {

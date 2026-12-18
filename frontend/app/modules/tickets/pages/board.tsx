@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { api } from '../../../shared/api'
 import type { User } from '../../users/types'
 import { NewTicketForm } from '../components/new-ticket-form'
@@ -26,25 +27,52 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 
 export default function Board({ loaderData }: Route.ComponentProps) {
   const { tickets, users } = loaderData
+  const navigate = useNavigate()
   const [assigneeFilter, setAssigneeFilter] = useState<number | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
 
-  const visibleTickets = assigneeFilter === null ? tickets : tickets.filter((t) => t.assigneeId === assigneeFilter)
+  const visibleTickets = tickets.filter((t) => {
+    if (assigneeFilter !== null && t.assigneeId !== assigneeFilter) return false
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return true
+    const cleanId = q.startsWith('#') ? q.slice(1) : q
+    return String(t.id) === cleanId || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)
+  })
+
+  function handleSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' && visibleTickets.length === 1) {
+      navigate(`/tickets/${visibleTickets[0].id}`)
+    }
+  }
 
   return (
     <>
-      <NewTicketForm users={users} /> 
+      <NewTicketForm users={users} />
 
-      <label className='mb-4 max-w-60'>
-        Assignee
-        <select value={assigneeFilter ?? ''} onChange={(e) => setAssigneeFilter(e.target.value ? Number(e.target.value) : null)}>
-          <option value=''>Semua</option>
-          {users.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className='mb-4 flex flex-wrap gap-4'>
+        <label className='max-w-60'>
+          Assignee
+          <select value={assigneeFilter ?? ''} onChange={(e) => setAssigneeFilter(e.target.value ? Number(e.target.value) : null)}>
+            <option value=''>Semua</option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className='max-w-72'>
+          Cari tiket
+          <input
+            type='search'
+            placeholder='Ketik #ID, judul, atau deskripsi...'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={handleSearchKeyDown}
+          />
+        </label>
+      </div>
 
       <div className='grid grid-cols-[repeat(4,minmax(220px,1fr))] items-start gap-3 overflow-x-auto'>
         {STATUSES.map((status) => {
