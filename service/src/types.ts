@@ -8,7 +8,10 @@ export type User = {
   id: number
   name: string
   email: string
+  passwordHash: string
 }
+
+export type PublicUser = Omit<User, 'passwordHash'>
 
 export type Ticket = {
   id: number
