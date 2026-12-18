@@ -2,7 +2,17 @@ import type { User } from '../../users/types'
 import type { Comment } from '../types'
 import { CommentForm } from './comment-form'
 
-export function CommentSection({ ticketId, comments, users }: { ticketId: number; comments: Comment[]; users: User[] }) {
+export function CommentSection({
+  ticketId,
+  comments,
+  users,
+  currentUser,
+}: {
+  ticketId: number
+  comments: Comment[]
+  users: User[]
+  currentUser: User
+}) {
   return (
     <section className='panel'>
       <h2>Komentar</h2>
@@ -15,7 +25,7 @@ export function CommentSection({ ticketId, comments, users }: { ticketId: number
           <p>{comment.body}</p>
         </article>
       ))}
-      <CommentForm key={ticketId} users={users} />
+      <CommentForm key={ticketId} currentUser={currentUser} />
     </section>
   )
 }

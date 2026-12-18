@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
-import { Form, useNavigate } from 'react-router'
+import { Form, redirect, useNavigate } from 'react-router'
 import { api } from '../../../shared/api'
 import type { User } from '../../users/types'
 import { NewTicketForm } from '../components/new-ticket-form'
@@ -7,9 +7,18 @@ import { TicketCard } from '../components/ticket-card'
 import { STATUSES, type Ticket } from '../types'
 import type { Route } from './+types/board'
 
+
 export async function clientLoader() {
-  const [tickets, users] = await Promise.all([api<Ticket[]>('/tickets'), api<User[]>('/users')])
-  return { tickets, users }
+  try {
+    const [currentUser, tickets, users] = await Promise.all([
+      api<User>('/auth/me'),
+      api<Ticket[]>('/tickets'),
+      api<User[]>('/users'),
+    ])
+    return { currentUser, tickets, users }
+  } catch {
+    throw redirect('/login')
+  }
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
@@ -27,7 +36,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 }
 
 export default function Board({ loaderData }: Route.ComponentProps) {
-  const { tickets, users } = loaderData
+  const { currentUser, tickets, users } = loaderData
   const navigate = useNavigate()
   const [assigneeFilter, setAssigneeFilter] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -46,10 +55,32 @@ export default function Board({ loaderData }: Route.ComponentProps) {
     }
   }
 
+  async function logout() {
+    await api('/auth/logout', 'POST')
+    navigate('/login')
+  }
+
   return (
     <>
-      <NewTicketForm users={users} />
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
+        <p className='meta m-0'>
+          Login sebagai <strong>{currentUser.name}</strong> ({currentUser.email})
+        </p>
+        <div className='flex gap-2'>
+          <button
+            type='button'
+            className='btn-secondary'
+            onClick={() => setAssigneeFilter(assigneeFilter === currentUser.id ? null : currentUser.id)}
+          >
+            {assigneeFilter === currentUser.id ? 'Tampilkan semua' : 'Tiket saya'}
+          </button>
+          <button type='button' className='btn-secondary' onClick={logout}>
+            Keluar
+          </button>
+        </div>
+      </div>
 
+      <NewTicketForm users={users} />
       <div className='mb-4 flex flex-wrap items-center gap-2'>
         {users.map((user) => {
           const activeCount = tickets.filter((t) => t.status !== 'Done' && t.assigneeId === user.id).length
