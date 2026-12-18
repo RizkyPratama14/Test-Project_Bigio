@@ -35,3 +35,50 @@ export function deleteTicket(id: number): boolean {
   writeDb(db)
   return true
 }
+
+export function findLeastLoadedUserId(): number | null {
+  const db = readDb()
+  if (db.users.length === 0) return null
+
+  const counts = new Map<number, number>(db.users.map((u) => [u.id, 0]))
+  for (const t of db.tickets) {
+    if (t.status !== 'Done' && t.assigneeId !== null && counts.has(t.assigneeId)) {
+      counts.set(t.assigneeId, counts.get(t.assigneeId)! + 1)
+    }
+  }
+
+  return [...counts.entries()].sort((a, b) => a[1] - b[1])[0][0]
+}
+
+export function rebalanceTickets(): Ticket[] {
+  const db = readDb()
+  if (db.users.length === 0) return db.tickets
+
+  const active = db.tickets.filter((t) => t.status !== 'Done')
+  const targetMin = Math.floor(active.length / db.users.length)
+  const counts = new Map<number, number>(db.users.map((u) => [u.id, 0]))
+  const pool: Ticket[] = []
+
+  // Pertahankan maksimal targetMin tiket aktif per user, sisanya masuk pool
+  for (const t of active) {
+    if (t.assigneeId !== null && counts.has(t.assigneeId) && counts.get(t.assigneeId)! < targetMin) {
+      counts.set(t.assigneeId, counts.get(t.assigneeId)! + 1)
+    } else {
+      pool.push(t)
+    }
+  }
+
+  // Distribusikan sisa tiket ke user dengan beban paling sedikit (selisih maksimal 1)
+  const now = new Date().toISOString()
+  for (const t of pool) {
+    const nextUserId = [...counts.entries()].sort((a, b) => a[1] - b[1])[0][0]
+    if (t.assigneeId !== nextUserId) {
+      t.assigneeId = nextUserId
+      t.updatedAt = now
+    }
+    counts.set(nextUserId, counts.get(nextUserId)! + 1)
+  }
+
+  writeDb(db)
+  return db.tickets
+}
